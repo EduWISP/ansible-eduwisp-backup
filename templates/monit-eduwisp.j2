@@ -1,0 +1,37 @@
+# {{ ansible_managed }}
+set daemon 60
+set mailserver {{ eduwisp_bk_smtp_host }} port {{ eduwisp_bk_smtp_port }}
+    username "{{ eduwisp_bk_smtp_user }}" password "{{ eduwisp_bk_smtp_password }}"
+    using tls
+set mail-format {
+  from: {{ eduwisp_bk_smtp_from }}
+  subject: [EduWISP backup {{ ansible_fqdn }}] $SERVICE: $EVENT
+  message: $DATE — $SERVICE: $DESCRIPTION
+}
+set alert {{ eduwisp_bk_alert_email }} not on { instance, action }
+# Solo root può usare il socket; "allow localhost" serve perché Monit avvii l'interfaccia.
+set httpd unixsocket /run/monit.sock uid root gid root permission 0600
+    allow localhost
+
+{% for servizio in ['ssh', 'nftables', 'fail2ban', 'auditd'] %}
+check program servizio-{{ servizio }} with path "/usr/bin/systemctl is-active --quiet {{ servizio }}"
+    if status != 0 for 2 cycles then alert
+{% endfor %}
+
+check filesystem disco-sistema with path /
+    if space usage > 80% then alert
+    if inode usage > 80% then alert
+
+check filesystem disco-archivi with path {{ eduwisp_bk_root }}
+    if space usage > {{ eduwisp_bk_disk_limit }}% then alert
+    if inode usage > 80% then alert
+
+check system {{ ansible_hostname }}
+    if memory usage > 90% for 5 cycles then alert
+    if loadavg (5min) > {{ ansible_processor_vcpus * 2 }} for 10 cycles then alert
+
+{% for c in eduwisp_bk_clients %}
+check program ultimo-backup-{{ c.name }} with path "/usr/local/sbin/eduwisp-backup-age {{ c.name }} {{ c.max_age_hours | default(26) }}"
+    every 30 cycles
+    if status != 0 then alert
+{% endfor %}

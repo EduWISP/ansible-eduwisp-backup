@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+---
+- name: Pacchetti di base
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    name:
+      - borgbackup
+      - lvm2
+      - nftables
+      - fail2ban
+      - unattended-upgrades
+      - apt-listchanges
+      - needrestart
+      - auditd
+      - lynis
+    state: present
+
+- name: Aggiornamenti di sicurezza automatici
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+
+- name: Journal persistente
+  ansible.builtin.file:
+    path: /var/log/journal
+    state: directory
+    mode: "2755"
+
+- name: Cartella di configurazione di journald
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Conservazione dei log (ADR-0016)
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/50-eduwisp.conf
+    mode: "0644"
+    content: |
+      # Gestito da Ansible (ansible-eduwisp-backup)
+      [Journal]
+      Storage=persistent
+      MaxRetentionSec={{ eduwisp_bk_log_retention_days }}day
+  notify: Riavvia journald

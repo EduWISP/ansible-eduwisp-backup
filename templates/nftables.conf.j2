@@ -1,0 +1,45 @@
+#!/usr/sbin/nft -f
+# {{ ansible_managed }} — firewall del server di backup EduWISP
+flush ruleset
+
+{% set reti = eduwisp_bk_admin_networks + (eduwisp_bk_clients | map(attribute='address') | list) %}
+{% set v4 = reti | reject('search', ':') | list %}
+{% set v6 = reti | select('search', ':') | list %}
+table inet filter {
+  set ssh_limitati_v4 { type ipv4_addr; flags dynamic, timeout; timeout 1m; }
+  set ssh_limitati_v6 { type ipv6_addr; flags dynamic, timeout; timeout 1m; }
+{% if v4 %}
+  set autorizzati_v4 { type ipv4_addr; flags interval; auto-merge; elements = { {{ v4 | join(', ') }} } }
+{% endif %}
+{% if v6 %}
+  set autorizzati_v6 { type ipv6_addr; flags interval; auto-merge; elements = { {{ v6 | join(', ') }} } }
+{% endif %}
+
+  chain input {
+    type filter hook input priority filter; policy drop;
+    iif "lo" accept
+    ct state invalid drop
+    ct state established,related accept
+
+    meta l4proto ipv6-icmp icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept
+    meta l4proto icmp icmp type { destination-unreachable, time-exceeded, parameter-problem, echo-request } limit rate 10/second accept
+
+    # SSH solo dalla rete di amministrazione e dai server EduWISP autorizzati
+{% if v4 %}
+    ip saddr @autorizzati_v4 tcp dport {{ eduwisp_bk_ssh_port }} ct state new add @ssh_limitati_v4 { ip saddr limit rate 20/minute } accept
+{% endif %}
+{% if v6 %}
+    ip6 saddr @autorizzati_v6 tcp dport {{ eduwisp_bk_ssh_port }} ct state new add @ssh_limitati_v6 { ip6 saddr limit rate 20/minute } accept
+{% endif %}
+
+    limit rate 5/minute log prefix "nft-scartato: " level info
+  }
+
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+  }
+
+  chain output {
+    type filter hook output priority filter; policy accept;
+  }
+}

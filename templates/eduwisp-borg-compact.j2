@@ -1,0 +1,17 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Controllo di integrità e compattazione degli archivi (ADR-0017). Gira come utente borg.
+# Solo qui le cancellazioni chieste dai server (borg prune) liberano davvero lo spazio.
+set -uo pipefail
+esito=0
+for repo in {{ eduwisp_bk_root }}/repos/*/; do
+  [ -f "$repo/config" ] || continue
+  echo "== $repo"
+  if borg check --repository-only "$repo"; then
+    borg compact "$repo" || esito=1
+  else
+    echo "Controllo fallito: compattazione saltata per $repo"
+    esito=1
+  fi
+done
+exit $esito

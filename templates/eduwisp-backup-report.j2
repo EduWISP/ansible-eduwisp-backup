@@ -1,0 +1,29 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Riepilogo quotidiano del server di backup EduWISP.
+set -uo pipefail
+{
+  echo "Riepilogo di {{ ansible_fqdn }} — $(date '+%d/%m/%Y %H:%M')"
+  echo
+  echo "== Ultimo backup ricevuto"
+{% for c in eduwisp_bk_clients %}
+  /usr/local/sbin/eduwisp-backup-age {{ c.name | quote }} {{ c.max_age_hours | default(26) }} && echo "   ok" || echo "   ATTENZIONE: oltre {{ c.max_age_hours | default(26) }} ore"
+{% endfor %}
+  echo
+  echo "== Spazio"
+  df -h / {{ eduwisp_bk_root }} | sed 's/^/   /'
+  du -sh {{ eduwisp_bk_root }}/repos/* 2>/dev/null | sed 's/^/   /'
+  echo
+  echo "== Ultima compattazione"
+  systemctl show eduwisp-borg-compact.service -p Result -p ExecMainExitTimestamp --value | sed 's/^/   /'
+  echo
+  echo "== Accessi SSH rifiutati (24 ore)"
+  journalctl -u ssh --since '-24h' --no-pager -q | grep -cE 'Invalid user|Failed|not allowed' | sed 's/^/   /'
+  echo
+  echo "== fail2ban"
+  fail2ban-client status sshd 2>/dev/null | grep -E 'Currently banned|Total banned' | sed 's/^/   /'
+  echo
+  echo "== Aggiornamenti in sospeso"
+  apt list --upgradable 2>/dev/null | grep -vc '^Listing' | sed 's/^/   pacchetti: /'
+  if [ -f /var/run/reboot-required ]; then echo "   Riavvio necessario"; fi
+} | mail -s "[EduWISP backup {{ ansible_fqdn }}] Riepilogo quotidiano" {{ eduwisp_bk_alert_email | quote }}

@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# Ogni server EduWISP può solo aggiungere backup al proprio archivio (ADR-0017).
+{% for c in eduwisp_bk_clients %}
+command="borg serve --append-only --restrict-to-repository {{ eduwisp_bk_root }}/repos/{{ c.name }} --storage-quota {{ c.quota | default('50G') }}",restrict,from="{{ c.address }}" {{ c.key }}
+{% endfor %}

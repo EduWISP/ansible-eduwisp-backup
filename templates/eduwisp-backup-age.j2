@@ -1,0 +1,14 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Esce con errore se il server <nome> non manda un backup da più di <ore> ore. Usato da Monit.
+set -euo pipefail
+repo="{{ eduwisp_bk_root }}/repos/$1"
+ore="$2"
+ultimo=$(find "$repo" -maxdepth 1 -name 'integrity.*' -printf '%T@\n' 2>/dev/null | sort -n | tail -1)
+if [ -z "$ultimo" ]; then
+  echo "$1: nessun backup ricevuto"
+  exit 1
+fi
+eta=$(( ( $(date +%s) - ${ultimo%.*} ) / 3600 ))
+echo "$1: ultimo backup $eta ore fa"
+[ "$eta" -le "$ore" ]

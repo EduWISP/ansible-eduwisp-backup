@@ -1,0 +1,28 @@
+---
+- name: Ricarica systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Riavvia journald
+  ansible.builtin.systemd_service:
+    name: systemd-journald
+    state: restarted
+
+- name: Ricarica nftables
+  ansible.builtin.systemd_service:
+    name: nftables
+    state: restarted
+
+- name: Riavvia fail2ban
+  ansible.builtin.systemd_service:
+    name: fail2ban
+    state: restarted
+
+- name: Riavvia auditd
+  ansible.builtin.command: augenrules --load
+  changed_when: true
+
+- name: Ricarica monit
+  ansible.builtin.systemd_service:
+    name: monit
+    state: reloaded

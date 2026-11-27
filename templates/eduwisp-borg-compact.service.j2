@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Controllo e compattazione degli archivi di backup EduWISP
+OnFailure=eduwisp-alert@%n.service
+
+[Service]
+Type=oneshot
+User={{ eduwisp_bk_user }}
+ExecStart=/usr/local/sbin/eduwisp-borg-compact
+Nice=10
+IOSchedulingClass=idle
+ProtectSystem=strict
+ReadWritePaths={{ eduwisp_bk_root }}
+PrivateTmp=true
+NoNewPrivileges=true

@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
+---
+- name: Variabili obbligatorie
+  ansible.builtin.assert:
+    that:
+      - eduwisp_bk_disk | length > 0
+      - eduwisp_bk_disk is match('/dev/disk/by-')
+      - eduwisp_bk_admin_networks | length > 0
+    fail_msg: >-
+      Imposta eduwisp_bk_disk con un percorso /dev/disk/by-id/... (mai /dev/sdX, che può
+      cambiare a ogni avvio) ed eduwisp_bk_admin_networks.
+    quiet: true
+
+- ansible.builtin.import_tasks: base.yml
+- ansible.builtin.import_tasks: hardening.yml
+- ansible.builtin.import_tasks: firewall.yml
+- ansible.builtin.import_tasks: disk.yml
+- ansible.builtin.import_tasks: borg.yml
+- ansible.builtin.import_tasks: monitoring.yml

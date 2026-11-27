@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Compattazione mensile degli archivi di backup EduWISP
+
+[Timer]
+OnCalendar={{ eduwisp_bk_compact_time }}
+RandomizedDelaySec=30m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

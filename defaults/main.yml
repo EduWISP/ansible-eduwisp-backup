@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
+---
+# Disco dati per gli archivi (OBBLIGATORIO): identificativo stabile, mai /dev/sdX.
+# Esempio: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1
+# Il ruolo lo formatta SOLO se è vuoto (nessuna firma di partizioni o file system).
+eduwisp_bk_disk: ""
+eduwisp_bk_vg: eduwisp-backup
+eduwisp_bk_lv: archivi
+eduwisp_bk_fstype: ext4
+eduwisp_bk_root: /srv/borg
+
+# Utente che riceve i backup via SSH (solo "borg serve", mai una shell).
+eduwisp_bk_user: borg
+
+# Server EduWISP autorizzati. Per ciascuno: nome (anche nome dell'archivio), indirizzo di
+# provenienza, chiave SSH pubblica, quota e ore massime senza backup prima dell'avviso.
+# - { name: server.eduwisp.org, address: 10.27.22.19, key: "ssh-ed25519 AAAA... backup@server",
+#     quota: 50G, max_age_hours: 26 }
+eduwisp_bk_clients: []
+
+# Compattazione e controllo degli archivi (ADR-0017): solo qui si libera davvero lo spazio.
+eduwisp_bk_compact_time: "*-*-01 05:30:00"
+
+# SSH e rete
+eduwisp_bk_ssh_port: 22
+eduwisp_bk_admin_networks: []            # reti da cui root può collegarsi via SSH
+eduwisp_bk_fail2ban_ignoreip: []
+
+# Avvisi (ADR-0016)
+eduwisp_bk_alert_email: ""
+eduwisp_bk_smtp_host: ""
+eduwisp_bk_smtp_port: 587
+eduwisp_bk_smtp_user: ""
+eduwisp_bk_smtp_password: ""             # dal vault
+eduwisp_bk_smtp_from: "{{ eduwisp_bk_smtp_user }}"
+eduwisp_bk_disk_limit: 85                # percentuale di riempimento del disco dati
+eduwisp_bk_report_time: "*-*-* 07:15:00"
+eduwisp_bk_log_retention_days: 90
+
+eduwisp_bk_aide_enabled: true
+
+# Parametri del kernel e della rete (come ansible-eduwisp).
+eduwisp_bk_sysctl:
+  kernel.kptr_restrict: 2
+  kernel.dmesg_restrict: 1
+  kernel.unprivileged_bpf_disabled: 1
+  net.core.bpf_jit_harden: 2
+  kernel.yama.ptrace_scope: 1
+  kernel.kexec_load_disabled: 1
+  kernel.sysrq: 0
+  fs.protected_hardlinks: 1
+  fs.protected_symlinks: 1
+  fs.protected_fifos: 2
+  fs.protected_regular: 2
+  fs.suid_dumpable: 0
+  net.ipv4.tcp_syncookies: 1
+  net.ipv4.conf.all.rp_filter: 1
+  net.ipv4.conf.default.rp_filter: 1
+  net.ipv4.conf.all.accept_redirects: 0
+  net.ipv4.conf.default.accept_redirects: 0
+  net.ipv4.conf.all.secure_redirects: 0
+  net.ipv4.conf.all.send_redirects: 0
+  net.ipv4.conf.default.send_redirects: 0
+  net.ipv4.conf.all.accept_source_route: 0
+  net.ipv4.conf.all.log_martians: 1
+  net.ipv4.icmp_echo_ignore_broadcasts: 1
+  net.ipv4.icmp_ignore_bogus_error_responses: 1
+  net.ipv6.conf.all.accept_redirects: 0
+  net.ipv6.conf.default.accept_redirects: 0
+  net.ipv6.conf.all.accept_source_route: 0

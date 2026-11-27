@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Riepilogo quotidiano del server di backup EduWISP
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/eduwisp-backup-report

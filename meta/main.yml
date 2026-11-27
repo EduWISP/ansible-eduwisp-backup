@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: eduwisp_backup
+  namespace: eduwisp
+  author: Michele Salerno e i contributori di EduWISP
+  description: Server di backup per EduWISP con BorgBackup in sola aggiunta su Debian stable
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Debian
+      versions: [trixie]
+dependencies: []

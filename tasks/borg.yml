@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# BorgBackup in sola aggiunta (ADR-0017).
+---
+- name: Utente che riceve i backup (home sul disco dati)
+  ansible.builtin.user:
+    name: "{{ eduwisp_bk_user }}"
+    system: true
+    home: "{{ eduwisp_bk_root }}"
+    create_home: false
+    # Serve una shell per eseguire il comando forzato; authorized_keys permette solo "borg serve".
+    shell: /bin/sh
+    password: "!"
+
+- name: Cartelle degli archivi
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ eduwisp_bk_user }}"
+    group: "{{ eduwisp_bk_user }}"
+    mode: "0700"
+  loop:
+    - "{{ eduwisp_bk_root }}"
+    - "{{ eduwisp_bk_root }}/.ssh"
+    - "{{ eduwisp_bk_root }}/repos"
+
+- name: Una cartella per ogni server autorizzato
+  ansible.builtin.file:
+    path: "{{ eduwisp_bk_root }}/repos/{{ item.name }}"
+    state: directory
+    owner: "{{ eduwisp_bk_user }}"
+    group: "{{ eduwisp_bk_user }}"
+    mode: "0700"
+  loop: "{{ eduwisp_bk_clients }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# Ogni chiave può solo eseguire "borg serve" in sola aggiunta sul proprio archivio,
+# solo dall'indirizzo dichiarato, senza terminale né inoltri.
+- name: Chiavi dei server autorizzati (elenco completo, le altre vengono rimosse)
+  ansible.builtin.template:
+    src: authorized_keys.j2
+    dest: "{{ eduwisp_bk_root }}/.ssh/authorized_keys"
+    owner: "{{ eduwisp_bk_user }}"
+    group: "{{ eduwisp_bk_user }}"
+    mode: "0600"
+
+- name: Script di manutenzione degli archivi (eseguibili anche dall'utente borg)
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/usr/local/sbin/{{ item }}"
+    owner: root
+    group: "{{ eduwisp_bk_user }}"
+    mode: "0750"
+  loop: [eduwisp-borg-compact, eduwisp-backup-age]
+
+- name: Compattazione mensile con controllo di integrità
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop: [eduwisp-borg-compact.service, eduwisp-borg-compact.timer]
+  notify: Ricarica systemd
+
+- name: Timer della compattazione attivo
+  ansible.builtin.systemd_service:
+    name: eduwisp-borg-compact.timer
+    enabled: true
+    state: started
+    daemon_reload: true

@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Monitoraggio e avvisi via email (ADR-0016, ADR-0017).
+---
+- name: Avvisi configurati?
+  ansible.builtin.set_fact:
+    eduwisp_bk_avvisi: "{{ (eduwisp_bk_alert_email | length > 0) and (eduwisp_bk_smtp_host | length > 0) and (eduwisp_bk_smtp_password | length > 0) }}"
+  no_log: true
+
+- name: Avvisi disattivati
+  ansible.builtin.debug:
+    msg: "Avvisi via email non configurati: imposta eduwisp_bk_alert_email, eduwisp_bk_smtp_host e la password nel vault."
+  when: not eduwisp_bk_avvisi
+
+- name: AIDE (integrità dei file)
+  when: eduwisp_bk_aide_enabled | bool
+  block:
+    - name: Pacchetto AIDE
+      ansible.builtin.apt:
+        name: aide
+        state: present
+
+    - name: Esclude gli archivi da AIDE (cambiano ogni notte)
+      ansible.builtin.copy:
+        dest: /etc/aide/aide.conf.d/90_eduwisp_backup
+        mode: "0644"
+        content: |
+          # Gestito da Ansible (ansible-eduwisp-backup)
+          !{{ eduwisp_bk_root }}
+
+    - name: Database iniziale di AIDE
+      ansible.builtin.command: aideinit -y -f
+      args:
+        creates: /var/lib/aide/aide.db
+
+- name: Monitoraggio e avvisi
+  when: eduwisp_bk_avvisi
+  block:
+    - name: Pacchetti
+      ansible.builtin.apt:
+        name: [msmtp-mta, bsd-mailx, monit]
+        state: present
+
+    - name: Relay SMTP autenticato (msmtp)
+      ansible.builtin.template:
+        src: msmtprc.j2
+        dest: /etc/msmtprc
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+
+    - name: La posta per root va all'amministratore
+      ansible.builtin.copy:
+        dest: /etc/aliases
+        mode: "0644"
+        content: |
+          # Gestito da Ansible (ansible-eduwisp-backup)
+          root: {{ eduwisp_bk_alert_email }}
+          default: {{ eduwisp_bk_alert_email }}
+
+    - name: Configurazione di Monit
+      ansible.builtin.template:
+        src: monit-eduwisp.j2
+        dest: /etc/monit/conf.d/eduwisp
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      notify: Ricarica monit
+
+    - name: Monit attivo
+      ansible.builtin.systemd_service:
+        name: monit
+        enabled: true
+        state: started
+
+    - name: Script di avviso e riepilogo
+      ansible.builtin.template:
+        src: "{{ item }}.j2"
+        dest: "/usr/local/sbin/{{ item }}"
+        mode: "0750"
+      loop: [eduwisp-alert, eduwisp-backup-report]
+
+    - name: Servizi di avviso e riepilogo
+      ansible.builtin.template:
+        src: "{{ item }}.j2"
+        dest: "/etc/systemd/system/{{ item }}"
+        mode: "0644"
+      loop: [eduwisp-alert@.service, eduwisp-backup-report.service, eduwisp-backup-report.timer]
+      notify: Ricarica systemd
+
+    - name: Riepilogo quotidiano attivo
+      ansible.builtin.systemd_service:
+        name: eduwisp-backup-report.timer
+        enabled: true
+        state: started
+        daemon_reload: true

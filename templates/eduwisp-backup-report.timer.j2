@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Riepilogo quotidiano del server di backup EduWISP
+
+[Timer]
+OnCalendar={{ eduwisp_bk_report_time }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

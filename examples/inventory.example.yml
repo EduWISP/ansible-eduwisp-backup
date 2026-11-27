@@ -1,0 +1,19 @@
+# Esempio: copialo FUORI dal repository e adattalo. Mai pubblicare il tuo inventario.
+all:
+  hosts:
+    backup.example.org:
+      ansible_host: 192.0.2.30
+      ansible_user: root
+  vars:
+    eduwisp_bk_disk: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1
+    eduwisp_bk_admin_networks: [192.0.2.0/24]
+    eduwisp_bk_clients:
+      - name: server.example.org
+        address: 192.0.2.19
+        key: "ssh-ed25519 AAAA... eduwisp-backup@server.example.org"
+        quota: 50G
+        max_age_hours: 26
+    eduwisp_bk_alert_email: admin@example.org
+    eduwisp_bk_smtp_host: mail.example.org
+    eduwisp_bk_smtp_user: admin@example.org
+    eduwisp_bk_smtp_password: "{{ vault_smtp_password }}"

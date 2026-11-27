@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Disco dati con LVM (ADR-0017). Formattato solo se vuoto.
+---
+- name: Il disco dati esiste
+  ansible.builtin.stat:
+    path: "{{ eduwisp_bk_disk }}"
+  register: eduwisp_bk_disk_stat
+  failed_when: not eduwisp_bk_disk_stat.stat.exists
+
+- name: Volume group già presente?
+  ansible.builtin.command: "vgs --noheadings -o vg_name {{ eduwisp_bk_vg }}"
+  register: eduwisp_bk_vgs
+  changed_when: false
+  failed_when: false
+
+- name: Il disco è vuoto (nessuna firma) prima di usarlo per la prima volta
+  ansible.builtin.command: "wipefs --no-act --noheadings {{ eduwisp_bk_disk }}"
+  register: eduwisp_bk_wipefs
+  changed_when: false
+  when: eduwisp_bk_vgs.rc != 0
+
+- name: Rifiuta un disco che contiene già dati
+  ansible.builtin.assert:
+    that: eduwisp_bk_wipefs.stdout | length == 0
+    fail_msg: >-
+      Il disco {{ eduwisp_bk_disk }} contiene già partizioni o un file system: il ruolo non lo
+      cancella. Controlla di aver indicato il disco giusto; se va davvero riusato, cancellalo a mano.
+    quiet: true
+  when: eduwisp_bk_vgs.rc != 0
+
+- name: Volume group sul disco dati
+  community.general.lvg:
+    vg: "{{ eduwisp_bk_vg }}"
+    pvs: "{{ eduwisp_bk_disk }}"
+
+- name: Volume logico per gli archivi (tutto lo spazio)
+  community.general.lvol:
+    vg: "{{ eduwisp_bk_vg }}"
+    lv: "{{ eduwisp_bk_lv }}"
+    size: 100%FREE
+    shrink: false
+
+- name: File system degli archivi
+  community.general.filesystem:
+    dev: "/dev/{{ eduwisp_bk_vg }}/{{ eduwisp_bk_lv }}"
+    fstype: "{{ eduwisp_bk_fstype }}"
+    opts: "-L archivi -m 1"
+
+- name: Monta gli archivi
+  ansible.posix.mount:
+    path: "{{ eduwisp_bk_root }}"
+    src: "/dev/{{ eduwisp_bk_vg }}/{{ eduwisp_bk_lv }}"
+    fstype: "{{ eduwisp_bk_fstype }}"
+    opts: defaults,nodev,nosuid,noexec
+    state: mounted
