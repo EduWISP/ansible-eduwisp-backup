@@ -32,6 +32,13 @@ table inet filter {
     ip6 saddr @autorizzati_v6 tcp dport {{ eduwisp_bk_ssh_port }} ct state new add @ssh_limitati_v6 { ip6 saddr limit rate 20/minute } accept
 {% endif %}
 
+{% if eduwisp_bk_admin_only_ports %}
+    # Solo dalla rete di amministrazione (ADR-0033)
+{% for rete in eduwisp_bk_admin_networks %}
+    {{ 'ip6' if ':' in rete else 'ip' }} saddr {{ rete }} tcp dport { {{ eduwisp_bk_admin_only_ports | join(', ') }} } accept
+{% endfor %}
+{% endif %}
+
     limit rate 5/minute log prefix "nft-scartato: " level info
   }
 

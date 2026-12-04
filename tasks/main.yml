@@ -12,6 +12,12 @@
       cambiare a ogni avvio) ed eduwisp_bk_admin_networks.
     quiet: true
 
+- name: Le porte riservate non toccano SSH
+  ansible.builtin.assert:
+    that: eduwisp_bk_admin_only_ports | map('int') | reject('in', [22, eduwisp_bk_ssh_port | int]) | list | length == eduwisp_bk_admin_only_ports | length
+    fail_msg: eduwisp_bk_admin_only_ports non può contenere la porta SSH.
+    quiet: true
+
 - ansible.builtin.import_tasks: base.yml
 - ansible.builtin.import_tasks: hardening.yml
 - ansible.builtin.import_tasks: firewall.yml

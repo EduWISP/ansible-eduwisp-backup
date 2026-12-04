@@ -44,6 +44,19 @@
     group: "{{ eduwisp_bk_user }}"
     mode: "0600"
 
+- name: Cartella delle informazioni pubbliche del server di backup
+  ansible.builtin.file:
+    path: /etc/eduwisp-backup
+    state: directory
+    mode: "0755"
+
+# Per il pannello di gestione (ADR-0033): solo nomi, indirizzi e quote, mai le chiavi.
+- name: Elenco dei server autorizzati, leggibile dal pannello
+  ansible.builtin.copy:
+    dest: /etc/eduwisp-backup/server.json
+    mode: "0644"
+    content: "{{ eduwisp_bk_clients | map('dict2items') | map('rejectattr', 'key', 'equalto', 'key') | map('items2dict') | list | to_nice_json }}\n"
+
 - name: Script di manutenzione degli archivi (eseguibili anche dall'utente borg)
   ansible.builtin.template:
     src: "{{ item }}.j2"

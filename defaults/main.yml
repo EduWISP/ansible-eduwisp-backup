@@ -26,6 +26,8 @@ eduwisp_bk_compact_time: "*-*-01 05:30:00"
 eduwisp_bk_ssh_port: 22
 eduwisp_bk_admin_networks: []            # reti da cui root può collegarsi via SSH
 eduwisp_bk_fail2ban_ignoreip: []
+# Porte TCP aperte solo alle reti di amministrazione, mai ai server autorizzati (es. pannello di gestione, ADR-0033).
+eduwisp_bk_admin_only_ports: []
 
 # Avvisi (ADR-0016)
 eduwisp_bk_alert_email: ""
