@@ -37,6 +37,8 @@
       failed_when: >-
         'permitrootlogin prohibit-password' not in eduwisp_bk_sshd_root.stdout_lines
         and 'permitrootlogin without-password' not in eduwisp_bk_sshd_root.stdout_lines
+      # In locale (primo avvio della ISO) non c'è una sessione SSH da proteggere.
+      when: ansible_env.SSH_CLIENT is defined
 
     - name: Riavvia SSH solo se la configurazione è valida
       ansible.builtin.systemd_service:
