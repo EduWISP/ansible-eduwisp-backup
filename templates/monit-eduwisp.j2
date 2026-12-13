@@ -22,9 +22,11 @@ check filesystem disco-sistema with path /
     if space usage > 80% then alert
     if inode usage > 80% then alert
 
+{% if eduwisp_bk_disk | length > 0 %}
 check filesystem disco-archivi with path {{ eduwisp_bk_root }}
     if space usage > {{ eduwisp_bk_disk_limit }}% then alert
     if inode usage > 80% then alert
+{% endif %}
 
 check system {{ ansible_hostname }}
     if memory usage > 90% for 5 cycles then alert

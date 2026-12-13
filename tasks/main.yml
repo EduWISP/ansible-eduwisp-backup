@@ -4,13 +4,19 @@
 - name: Variabili obbligatorie
   ansible.builtin.assert:
     that:
-      - eduwisp_bk_disk | length > 0
-      - eduwisp_bk_disk is match('/dev/disk/by-')
       - eduwisp_bk_admin_networks | length > 0
-    fail_msg: >-
-      Imposta eduwisp_bk_disk con un percorso /dev/disk/by-id/... (mai /dev/sdX, che può
-      cambiare a ogni avvio) ed eduwisp_bk_admin_networks.
+    fail_msg: Imposta eduwisp_bk_admin_networks (la rete o le reti di amministrazione).
     quiet: true
+
+# Di norma non serve un disco dedicato: gli archivi stanno su /srv/borg del disco
+# principale (cifrato nelle ISO EduWISP) e la ridondanza è esterna (RAID del sistema o
+# backup della VM su Proxmox). Se si indica un disco dedicato, dev'essere stabile.
+- name: Il disco dedicato, se indicato, usa un percorso stabile /dev/disk/by-...
+  ansible.builtin.assert:
+    that: eduwisp_bk_disk is match('/dev/disk/by-')
+    fail_msg: eduwisp_bk_disk, se usato, dev'essere un percorso /dev/disk/by-id/... (mai /dev/sdX).
+    quiet: true
+  when: eduwisp_bk_disk | length > 0
 
 - name: Le porte riservate non toccano SSH
   ansible.builtin.assert:
