@@ -22,7 +22,7 @@ jobs:
       # Se Ansible Galaxy non risponde, le collezioni si prendono dai loro repository ufficiali.
       - run: >-
           ansible-galaxy collection install -r ansible-eduwisp-backup/requirements.yml
-          || ansible-galaxy collection install
+          || ansible-galaxy collection install --no-deps
           git+https://github.com/ansible-collections/ansible.posix.git
           git+https://github.com/ansible-collections/community.general.git
       - run: yamllint -d relaxed ansible-eduwisp-backup
