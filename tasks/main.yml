@@ -30,3 +30,4 @@
 - ansible.builtin.import_tasks: disk.yml
 - ansible.builtin.import_tasks: borg.yml
 - ansible.builtin.import_tasks: monitoring.yml
+- ansible.builtin.import_tasks: log_remoti.yml

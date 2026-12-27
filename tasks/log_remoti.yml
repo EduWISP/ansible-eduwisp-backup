@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
+---
+# Log di sicurezza dei server EduWISP: chi entra in un server non può cancellare le sue
+# tracce, perché una copia è già qui. Cifrati in transito (TLS); un file per server.
+- name: Log remoti
+  when: eduwisp_bk_log_receive
+  block:
+    - name: rsyslog con TLS
+      ansible.builtin.apt:
+        name: [rsyslog, rsyslog-gnutls]
+        state: present
+
+    - name: Cartelle del certificato e dei log
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0700"
+      loop: [/etc/rsyslog-eduwisp, "{{ eduwisp_bk_log_dir }}"]
+
+    - name: Certificato TLS del ricevitore (autofirmato, 10 anni)
+      ansible.builtin.command: >-
+        openssl req -x509 -newkey ed25519 -nodes -days 3650
+        -subj "/CN={{ inventory_hostname }}"
+        -keyout /etc/rsyslog-eduwisp/chiave.pem -out /etc/rsyslog-eduwisp/certificato.pem
+      args:
+        creates: /etc/rsyslog-eduwisp/certificato.pem
+      notify: Riavvia rsyslog
+
+    - name: Chiave leggibile solo da root
+      ansible.builtin.file:
+        path: /etc/rsyslog-eduwisp/chiave.pem
+        mode: "0600"
+
+    - name: Ricezione dei log
+      ansible.builtin.template:
+        src: rsyslog-ricevi.conf.j2
+        dest: /etc/rsyslog.d/50-eduwisp-ricevi.conf
+        mode: "0644"
+      notify: Riavvia rsyslog
+
+    - name: Rotazione e conservazione
+      ansible.builtin.copy:
+        dest: /etc/logrotate.d/eduwisp-log-remoti
+        mode: "0644"
+        content: |
+          {{ eduwisp_bk_log_dir }}/*/*.log {
+              daily
+              rotate {{ eduwisp_bk_log_retention_days }}
+              compress
+              delaycompress
+              missingok
+              notifempty
+              create 0600 root root
+              sharedscripts
+              postrotate
+                  /usr/lib/rsyslog/rsyslog-rotate
+              endscript
+          }
+
+    - name: rsyslog attivo
+      ansible.builtin.systemd_service:
+        name: rsyslog
+        enabled: true
+        state: started
