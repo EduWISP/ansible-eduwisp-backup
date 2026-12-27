@@ -1,12 +1,15 @@
 # {{ ansible_managed }}
-# Log di sicurezza dei server EduWISP, ricevuti con TLS. Un file per indirizzo.
+# Log di sicurezza dei server EduWISP, ricevuti con TLS. Si accettano solo i
+# certificati con le impronte dei server in eduwisp_bk_clients. Un file per indirizzo.
 global(
   DefaultNetstreamDriver="gtls"
   DefaultNetstreamDriverCAFile="/etc/rsyslog-eduwisp/certificato.pem"
   DefaultNetstreamDriverCertFile="/etc/rsyslog-eduwisp/certificato.pem"
   DefaultNetstreamDriverKeyFile="/etc/rsyslog-eduwisp/chiave.pem"
 )
-module(load="imtcp" StreamDriver.Name="gtls" StreamDriver.Mode="1" StreamDriver.AuthMode="anon")
+module(load="imtcp" StreamDriver.Name="gtls" StreamDriver.Mode="1"
+       StreamDriver.AuthMode="x509/fingerprint"
+       PermittedPeer=[{% for c in eduwisp_bk_clients %}"{{ c.log_fingerprint }}"{{ ", " if not loop.last }}{% endfor %}])
 template(name="EduwispRemoto" type="string" string="{{ eduwisp_bk_log_dir }}/%FROMHOST-IP%/sicurezza.log")
 ruleset(name="eduwisp-remoti") {
   action(type="omfile" dynaFile="EduwispRemoto" fileCreateMode="0600" dirCreateMode="0700")

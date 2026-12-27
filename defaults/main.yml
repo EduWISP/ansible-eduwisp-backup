@@ -41,6 +41,7 @@ eduwisp_bk_report_time: "*-*-* 07:15:00"
 eduwisp_bk_log_retention_days: 90
 # Riceve i log di sicurezza (accessi, kernel) dei server in eduwisp_bk_clients, con TLS,
 # sulla porta eduwisp_bk_log_port (aperta solo a loro). Sui server: eduwisp_remote_log_host.
+# TLS verificato: ogni voce di eduwisp_bk_clients deve avere log_fingerprint (SHA256:AA:BB:...).
 eduwisp_bk_log_receive: false
 eduwisp_bk_log_port: 6514
 eduwisp_bk_log_dir: /srv/log-remoti
