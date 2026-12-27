@@ -26,3 +26,8 @@
   ansible.builtin.systemd_service:
     name: monit
     state: reloaded
+
+- name: Riavvia rsyslog
+  ansible.builtin.systemd_service:
+    name: rsyslog
+    state: restarted

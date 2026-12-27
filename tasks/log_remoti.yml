@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
+---
+# Log di sicurezza dei server EduWISP: chi entra in un server non può cancellare le sue
+# tracce, perché una copia è già qui. TLS verificato in entrambe le direzioni con le
+# impronte dei certificati; un file per server.
+- name: Log remoti
+  when: eduwisp_bk_log_receive
+  block:
+    - name: rsyslog con TLS
+      ansible.builtin.apt:
+        name: [rsyslog, rsyslog-gnutls]
+        state: present
+
+    - name: Cartelle del certificato e dei log
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0700"
+      loop: [/etc/rsyslog-eduwisp, "{{ eduwisp_bk_log_dir }}"]
+
+    - name: Certificato TLS del ricevitore (autofirmato, 10 anni)
+      ansible.builtin.command: >-
+        openssl req -x509 -newkey ed25519 -nodes -days 3650
+        -subj "/CN={{ inventory_hostname }}"
+        -keyout /etc/rsyslog-eduwisp/chiave.pem -out /etc/rsyslog-eduwisp/certificato.pem
+      args:
+        creates: /etc/rsyslog-eduwisp/certificato.pem
+      notify: Riavvia rsyslog
+
+    - name: Chiave leggibile solo da root
+      ansible.builtin.file:
+        path: /etc/rsyslog-eduwisp/chiave.pem
+        mode: "0600"
+
+    - name: Impronta del certificato del ricevitore
+      ansible.builtin.command: openssl x509 -in /etc/rsyslog-eduwisp/certificato.pem -noout -fingerprint -sha256
+      register: eduwisp_bk_log_impronta
+      changed_when: false
+      check_mode: false
+
+    - name: Impronta da dare ai server (eduwisp_remote_log_fingerprint)
+      ansible.builtin.set_fact:
+        eduwisp_bk_log_own_fingerprint: "SHA256:{{ eduwisp_bk_log_impronta.stdout.split('=')[1] | upper }}"
+
+    # TLS sempre verificato: si accettano solo i server di cui si conosce l'impronta.
+    - name: Ogni server ha l'impronta del suo certificato dei log
+      ansible.builtin.assert:
+        that: (eduwisp_bk_clients | selectattr('log_fingerprint', 'defined') | map(attribute='log_fingerprint')
+               | select('match', '^SHA256:([0-9A-F]{2}:){31}[0-9A-F]{2}$') | list | length) == (eduwisp_bk_clients | length)
+        fail_msg: Ogni voce di eduwisp_bk_clients deve avere log_fingerprint (SHA256:AA:BB:...) per mandare i log.
+        quiet: true
+
+    - name: Ricezione dei log
+      ansible.builtin.template:
+        src: rsyslog-ricevi.conf.j2
+        dest: /etc/rsyslog.d/50-eduwisp-ricevi.conf
+        mode: "0644"
+        validate: rsyslogd -N1 -f %s
+      notify: Riavvia rsyslog
+
+    - name: Rotazione e conservazione
+      ansible.builtin.copy:
+        dest: /etc/logrotate.d/eduwisp-log-remoti
+        mode: "0644"
+        content: |
+          {{ eduwisp_bk_log_dir }}/*/*.log {
+              daily
+              rotate {{ eduwisp_bk_log_retention_days }}
+              compress
+              delaycompress
+              missingok
+              notifempty
+              create 0600 root root
+              sharedscripts
+              postrotate
+                  /usr/lib/rsyslog/rsyslog-rotate
+              endscript
+          }
+
+    - name: rsyslog attivo
+      ansible.builtin.systemd_service:
+        name: rsyslog
+        enabled: true
+        state: started
