@@ -1,4 +1,10 @@
 ---
+- name: Cartella delle regole del firewall aggiunte dalla dashboard
+  ansible.builtin.file:
+    path: /etc/nftables.d
+    state: directory
+    mode: "0755"
+
 - name: Regole nftables
   ansible.builtin.template:
     src: nftables.conf.j2

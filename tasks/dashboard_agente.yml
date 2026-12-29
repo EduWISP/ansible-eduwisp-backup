@@ -113,3 +113,13 @@
   ansible.builtin.file:
     path: /usr/local/sbin/eduwisp-reinstalla
     state: absent
+
+# Server autorizzati sul backup, dalla dashboard (ADR-0044, «tutto dalla dashboard»).
+- name: Agente delle funzioni di gestione della dashboard
+  ansible.builtin.copy:
+    src: eduwisp-gestione
+    dest: /usr/local/sbin/eduwisp-gestione
+    owner: root
+    group: root
+    mode: "0755"
+  when: eduwisp_dashboard_azioni_previste | select('match', '^gestione-') | list | length > 0

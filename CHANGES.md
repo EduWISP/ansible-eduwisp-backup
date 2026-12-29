@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Server collegati dalla dashboard (ADR-0044): agente `eduwisp-gestione backup` con la chiave `gestione-backup`; il ruolo somma ai server dell'inventario quelli di `/etc/eduwisp-backup/server-dashboard.json`, e il firewall include `/etc/nftables.d/eduwisp-dashboard*.nft`. / *Servers linked from the dashboard.*
+
 - Irrobustimento (Lynis): assemblatore solo per root (HRDN-7222), maschera 027 (AUTH-9328), AIDE con impronte SHA-512 (FINT-4350/4402). Il driver delle chiavette USB resta attivo, come richiesto. / *Hardening for Lynis; USB storage stays enabled.*
 
 - Dashboard, scheda «Gestione»: agente `eduwisp-gestione` e chiavi `gestione-proxy` (proxy) e `gestione-certificato` (scuola e famiglia), legate al solo comando della loro funzione. / *Dashboard “Management” tab: new agent and keys.*

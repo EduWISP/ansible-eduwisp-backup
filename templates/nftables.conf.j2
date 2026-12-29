@@ -12,6 +12,9 @@ table inet filter {
   set autorizzati_v4 { type ipv4_addr; flags interval; auto-merge; elements = { {{ v4 | join(', ') }} } }
 {% endif %}
 {% if v6 %}
+  # Riempiti anche da /etc/nftables.d/eduwisp-dashboard.nft (server collegati dalla dashboard).
+  set log_dashboard_v4 { type ipv4_addr; flags interval; auto-merge; }
+  set log_dashboard_v6 { type ipv6_addr; flags interval; auto-merge; }
   set autorizzati_v6 { type ipv6_addr; flags interval; auto-merge; elements = { {{ v6 | join(', ') }} } }
 {% endif %}
 
@@ -37,6 +40,8 @@ table inet filter {
 {% for c in eduwisp_bk_log_mittenti %}
     {{ 'ip6' if ':' in c.address else 'ip' }} saddr {{ c.address }} tcp dport {{ eduwisp_bk_log_port }} accept
 {% endfor %}
+    ip saddr @log_dashboard_v4 tcp dport {{ eduwisp_bk_log_port }} accept
+    ip6 saddr @log_dashboard_v6 tcp dport {{ eduwisp_bk_log_port }} accept
 {% endif %}
 
 {% if eduwisp_bk_admin_only_ports %}
@@ -57,3 +62,6 @@ table inet filter {
     type filter hook output priority filter; policy accept;
   }
 }
+
+# Server collegati dalla dashboard (eduwisp-gestione backup).
+include "/etc/nftables.d/eduwisp-dashboard*.nft"
