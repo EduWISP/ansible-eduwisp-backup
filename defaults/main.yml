@@ -77,3 +77,8 @@ eduwisp_bk_sysctl:
   net.ipv6.conf.all.accept_redirects: 0
   net.ipv6.conf.default.accept_redirects: 0
   net.ipv6.conf.all.accept_source_route: 0
+
+# Console dei server (ADR-0044): chiave pubblica «stato» della console e suo indirizzo nella
+# rete di amministrazione. Vuote = nessun accesso. Copia di eduwisp-console/agente/eduwisp-stato.
+eduwisp_console_chiave_stato: ""
+eduwisp_console_indirizzo: ""

@@ -26,6 +26,7 @@
 
 - ansible.builtin.import_tasks: base.yml
 - ansible.builtin.import_tasks: hardening.yml
+- ansible.builtin.import_tasks: console_agente.yml
 - ansible.builtin.import_tasks: firewall.yml
 - ansible.builtin.import_tasks: disk.yml
 - ansible.builtin.import_tasks: borg.yml
