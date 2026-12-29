@@ -2,6 +2,7 @@
 
 ## Non rilasciato / Unreleased
 
+- Console, passo 3: il server di backup non riceve mai l'agente di reinstallazione (R7). / *Console step 3: never on the backup server.*
 - Console dei server, passo 2 (ADR-0044): agente `eduwisp-azione`, unità `eduwisp-console-aggiorna.service` e chiavi delle azioni (`eduwisp_console_chiavi_azioni`), ognuna legata alla sua sola azione e installata solo se l'azione ha senso su questo server. / *Console step 2: per-action forced-command keys.*
 - Collezioni Ansible prese dai repository git ufficiali con la versione fissata, non più da Ansible Galaxy (che a volte non risponde). / *Collections from their git repositories, pinned.*
 
