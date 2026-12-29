@@ -91,3 +91,25 @@
     executable: /bin/bash
   register: eduwisp_bk_purge_rc
   changed_when: "'tolti' in eduwisp_bk_purge_rc.stdout"
+
+# HRDN-7222: l'assemblatore (binutils, richiesto da rkhunter e Python) solo per root. Resta anche
+# dopo gli aggiornamenti dei pacchetti grazie a dpkg-statoverride.
+- name: Assemblatore usabile solo da root
+  ansible.builtin.shell: |
+    set -eu
+    f=/usr/bin/x86_64-linux-gnu-as
+    [ -e "$f" ] || exit 0
+    if dpkg-statoverride --list "$f" | grep -q '^root root 0750 '; then echo uguale; exit 0; fi
+    dpkg-statoverride --remove "$f" >/dev/null 2>&1 || true
+    dpkg-statoverride --update --add root root 0750 "$f"
+  register: eduwisp_as_root
+  changed_when: "'uguale' not in eduwisp_as_root.stdout"
+
+# AUTH-9328: file nuovi non leggibili da tutti. Qui nessun programma installato da root deve essere
+# letto da utenti di servizio (sui server applicativi invece sì: lì la maschera resta 022).
+- name: Maschera dei permessi 027 per le sessioni
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: '^UMASK\s'
+    line: "UMASK 027"
+
