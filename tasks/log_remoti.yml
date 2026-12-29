@@ -46,8 +46,8 @@
     # TLS sempre verificato: si accettano solo i server di cui si conosce l'impronta.
     - name: Ogni server ha l'impronta del suo certificato dei log
       ansible.builtin.assert:
-        that: (eduwisp_bk_clients | selectattr('log_fingerprint', 'defined') | map(attribute='log_fingerprint')
-               | select('match', '^SHA256:([0-9A-F]{2}:){31}[0-9A-F]{2}$') | list | length) == (eduwisp_bk_clients | length)
+        that: (eduwisp_bk_log_mittenti | selectattr('log_fingerprint', 'defined') | map(attribute='log_fingerprint')
+               | select('match', '^SHA256:([0-9A-F]{2}:){31}[0-9A-F]{2}$') | list | length) == (eduwisp_bk_log_mittenti | length)
         fail_msg: Ogni voce di eduwisp_bk_clients deve avere log_fingerprint (SHA256:AA:BB:...) per mandare i log.
         quiet: true
 

@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- `eduwisp_bk_log_solo`: macchine che mandano solo i log di sicurezza, senza backup (la dashboard dei server, ADR-0044).
+
 - Console (ADR-0044): quando la console cambia indirizzo, le sue vecchie chiavi vengono tolte dai server.
 
 - Console, passo 3: il server di backup non riceve mai l'agente di reinstallazione (R7). / *Console step 3: never on the backup server.*
