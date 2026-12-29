@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- **La console diventa la «dashboard dei server»**, anche nei nomi tecnici: variabili `eduwisp_dashboard_*`, file `dashboard_agente.yml`, cartella degli agenti `/var/lib/eduwisp-dashboard`. / *The console becomes the server dashboard, technical names included.*
+
 - Console: tolte dai server tutte le chiavi della console che non sono quelle attuali, anche dopo una reinstallazione allo stesso indirizzo.
 
 - `eduwisp_bk_log_solo`: macchine che mandano solo i log di sicurezza, senza backup (la dashboard dei server, ADR-0044).
