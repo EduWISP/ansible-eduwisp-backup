@@ -81,6 +81,8 @@ eduwisp_bk_sysctl:
   net.ipv6.conf.all.accept_redirects: 0
   net.ipv6.conf.default.accept_redirects: 0
   net.ipv6.conf.all.accept_source_route: 0
+  net.ipv4.conf.default.log_martians: 1
+  dev.tty.ldisc_autoload: 0
 
 # Dashboard dei server (ADR-0044): chiave pubblica «stato» della dashboard e suo indirizzo nella
 # rete di amministrazione. Vuote = nessun accesso. Copia di eduwisp-dashboard/agente/eduwisp-stato.
@@ -91,3 +93,10 @@ eduwisp_dashboard_indirizzo: ""
 eduwisp_dashboard_chiavi_azioni: {}
 # Azioni che hanno senso su questo tipo di server (copia di eduwisp-dashboard/agente/eduwisp-azione).
 eduwisp_dashboard_azioni_previste: [aggiorna]
+
+# Irrobustimento per Lynis, come sui server applicativi (tasks/lynis.yml).
+eduwisp_bk_kernel_modules_disabled: [dccp, rds, sctp, tipc, firewire-core, firewire-ohci, firewire-sbp2]
+eduwisp_bk_hardening_packages: [debsums, apt-show-versions, libpam-tmpdir, acct, sysstat, libpam-passwdqc, rkhunter]
+eduwisp_bk_legal_banner: >-
+  Accesso consentito solo alle persone autorizzate: gli accessi sono registrati e controllati.
+  Authorized access only: all access is monitored and logged.

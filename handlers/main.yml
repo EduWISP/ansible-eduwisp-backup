@@ -31,3 +31,9 @@
   ansible.builtin.systemd_service:
     name: rsyslog
     state: restarted
+
+- name: Riavvia sysstat
+  ansible.builtin.systemd_service:
+    name: sysstat
+    state: restarted
+    enabled: true
