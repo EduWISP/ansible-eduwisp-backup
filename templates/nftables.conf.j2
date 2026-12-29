@@ -34,7 +34,7 @@ table inet filter {
 
 {% if eduwisp_bk_log_receive %}
     # Log di sicurezza dei server EduWISP, solo da loro
-{% for c in eduwisp_bk_clients %}
+{% for c in eduwisp_bk_log_mittenti %}
     {{ 'ip6' if ':' in c.address else 'ip' }} saddr {{ c.address }} tcp dport {{ eduwisp_bk_log_port }} accept
 {% endfor %}
 {% endif %}

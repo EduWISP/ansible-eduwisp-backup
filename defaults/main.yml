@@ -44,6 +44,10 @@ eduwisp_bk_log_retention_days: 90
 # TLS verificato: ogni voce di eduwisp_bk_clients deve avere log_fingerprint (SHA256:AA:BB:...).
 eduwisp_bk_log_receive: false
 eduwisp_bk_log_port: 6514
+# Macchine che mandano solo i log, senza backup (per esempio la dashboard dei server, ADR-0044):
+# name, address e log_fingerprint, come le voci di eduwisp_bk_clients.
+eduwisp_bk_log_solo: []
+eduwisp_bk_log_mittenti: "{{ eduwisp_bk_clients + eduwisp_bk_log_solo }}"
 eduwisp_bk_log_dir: /srv/log-remoti
 
 eduwisp_bk_aide_enabled: true
