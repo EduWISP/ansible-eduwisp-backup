@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Agente di stato per la console dei server (ADR-0044): `/usr/local/sbin/eduwisp-stato`, e, se impostate `eduwisp_console_chiave_stato` e `eduwisp_console_indirizzo`, la chiave della console in `authorized_keys` di root legata al solo comando di stato e al solo indirizzo della console. / *Console status agent with a forced-command key.*
+
 - Ricezione dei log di sicurezza dei server EduWISP (`eduwisp_bk_log_receive`): rsyslog con TLS sulla porta 6514, aperta solo ai server in `eduwisp_bk_clients`; un file per server in `/srv/log-remoti`, conservati `eduwisp_bk_log_retention_days` giorni. / Receives the EduWISP servers' security logs over TLS.
 
 - Porte riservate alla rete di amministrazione (`eduwisp_bk_admin_only_ports`, per il pannello di gestione dell'ADR-0033) ed elenco pubblico dei server autorizzati in `/etc/eduwisp-backup/server.json`, senza chiavi. / *Admin-only ports and a public list of authorised servers for the management panel.*
