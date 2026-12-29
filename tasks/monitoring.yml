@@ -27,10 +27,25 @@
           # Gestito da Ansible (ansible-eduwisp-backup)
           !{{ eduwisp_bk_root }}
 
+    - name: AIDE usa impronte SHA-512 (Lynis FINT-4402)
+      ansible.builtin.lineinfile:
+        path: /etc/aide/aide.conf
+        regexp: '^Checksums\s*='
+        line: Checksums = sha512
+      register: eduwisp_bk_aide_hash
+
+    - name: Toglie il database di AIDE fatto con le impronte di prima
+      ansible.builtin.file:
+        path: /var/lib/aide/aide.db
+        state: absent
+      when: eduwisp_bk_aide_hash.changed
+
     - name: Database iniziale di AIDE
       ansible.builtin.command: aideinit -y -f
       args:
         creates: /var/lib/aide/aide.db
+      async: 1800
+      poll: 15
 
 - name: Monitoraggio e avvisi
   when: eduwisp_bk_avvisi
